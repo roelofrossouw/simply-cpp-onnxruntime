@@ -11,6 +11,9 @@
 set -euo pipefail
 
 version=$(tr -d ' \t\n' < VERSION.txt)
+# SHA256.txt is the checksum of the tarball below, as GitHub publishes it for the release asset
+# (gh api repos/microsoft/onnxruntime/releases/tags/v<version>: .assets[].digest). Change it with VERSION.txt.
+checksum=$(tr -d ' \t\n' < SHA256.txt)
 variant="gpu_cuda13"
 tarball="onnxruntime-linux-x64-${variant}-${version}.tgz"
 url="https://github.com/microsoft/onnxruntime/releases/download/v${version}/${tarball}"
@@ -25,6 +28,14 @@ mkdir -p work
 if [ ! -f "work/$tarball" ]; then
     echo "Downloading $url"
     wget -q -O "work/$tarball" "$url"
+fi
+
+# The release as published, or nothing: a cached or freshly downloaded tarball that doesn't match
+# SHA256.txt is removed and not packaged.
+if ! echo "$checksum  work/$tarball" | sha256sum -c --quiet -; then
+    echo "$tarball doesn't match SHA256.txt: not packaged" >&2
+    rm -f "work/$tarball"
+    exit 1
 fi
 
 rm -rf pkg work/extracted
