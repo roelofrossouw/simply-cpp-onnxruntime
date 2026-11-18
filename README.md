@@ -37,5 +37,5 @@ Bump `VERSION.txt` to the ONNX Runtime release to package (must have a
 commit, then:
 
 ```bash
-scripts/deploy.sh          # publishes to jammy/noble/resolute in one shot
+scripts/deploy.sh          # publishes to noble/resolute in one shot
 ```
