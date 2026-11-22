@@ -40,12 +40,12 @@ fi
 
 rm -rf pkg work/extracted
 mkdir -p pkg/DEBIAN pkg/usr/include work/extracted
-tar xzf "work/$tarball" -C work/extracted
+tar xzf "work/$tarball" --no-same-owner -C work/extracted
 extracted_dir=$(find work/extracted -mindepth 1 -maxdepth 1 -type d)
 
-cp -a "$extracted_dir/include" "pkg/usr/include/onnxruntime"
+cp -r --preserve=mode,timestamps,links "$extracted_dir/include" "pkg/usr/include/onnxruntime"
 mkdir -p pkg/usr/lib
-cp -a "$extracted_dir"/lib/. pkg/usr/lib/
+cp -r --preserve=mode,timestamps,links "$extracted_dir"/lib/. pkg/usr/lib/
 
 # Microsoft's own exported onnxruntimeTargets-release.cmake hardcodes
 # ${_IMPORT_PREFIX}/lib64/... for IMPORTED_LOCATION even though the tarball's
