@@ -24,10 +24,21 @@ library.
 
 ## Requirements
 
-The packaged build is ONNX Runtime's GPU/CUDA variant - a matching NVIDIA
-driver and CUDA installation must already be present on the machine for it to
-load. There's currently no separate CPU-only package; if you need one, ask
-rather than assuming it doesn't exist yet.
+The packaged build is ONNX Runtime's GPU/CUDA variant, but `simply-cpp-onnxruntime`
+depends on nothing CUDA: without CUDA it runs models on the CPU (its CPU
+execution provider), so a machine without a GPU installs it as it is.
+
+On a machine with an NVIDIA GPU (and its driver), also install
+`simply-cpp-onnxruntime-cuda`. It has no files of its own; it depends on what the
+CUDA provider (`libonnxruntime_providers_cuda.so`) loads, as packages: the CUDA 13
+runtime, cuBLAS and cuRAND (`cuda-cudart-13-x`, `libcublas-13-x`,
+`libcurand-13-x`: Ubuntu's multiverse has 13-1, NVIDIA's repository later ones)
+and cuDNN 9 (`libcudnn9-cuda-13` from NVIDIA's repository, `setup.sh --cuda`,
+else Ubuntu's `nvidia-cudnn` installer).
+
+```bash
+sudo apt -y install simply-cpp-onnxruntime-cuda   # GPU machines only
+```
 
 ## Publishing a new version
 
@@ -37,5 +48,5 @@ Bump `VERSION.txt` to the ONNX Runtime release to package (must have a
 commit, then:
 
 ```bash
-scripts/deploy.sh          # publishes to noble/resolute in one shot
+scripts/deploy.sh          # publishes both packages to noble/resolute in one shot
 ```

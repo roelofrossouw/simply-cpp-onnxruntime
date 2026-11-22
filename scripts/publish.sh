@@ -104,17 +104,50 @@ copyright pkg "$package"
 
 dpkg-deb --build --root-owner-group pkg "$deb_file"
 
+# simply-cpp-onnxruntime-cuda: nothing of its own, only what ONNX Runtime's CUDA provider needs, as
+# packages: the CUDA 13 runtime, cuBLAS and cuRAND (Ubuntu's multiverse has 13-1; NVIDIA's
+# repository, setup.sh --cuda, has later ones) and cuDNN 9 (NVIDIA's libcudnn9-cuda-13, else
+# Ubuntu's nvidia-cudnn installer). For a GPU machine only: simply-cpp-onnxruntime itself depends on
+# none of it, so a machine without a GPU runs the models on the CPU with no CUDA installed.
+cuda_package="${package}-cuda"
+cuda_deb_file="${cuda_package}_${package_version}_amd64.deb"
+cuda_alternatives() { # cuda_alternatives libcublas -> "libcublas-13-1 | libcublas-13-5 | ..."
+    local list=""
+    for minor in 1 5 4 3 2 0; do list="${list:+$list | }$1-13-$minor"; done
+    echo "$list"
+}
+rm -rf pkg-cuda
+mkdir -p pkg-cuda/DEBIAN
+cat > pkg-cuda/DEBIAN/control <<CONTROL
+Package: $cuda_package
+Version: $package_version
+Architecture: amd64
+Section: libs
+Priority: optional
+Maintainer: Roelof Rossouw
+Depends: $package (= $package_version), $(cuda_alternatives cuda-cudart), $(cuda_alternatives libcublas), $(cuda_alternatives libcurand), libcudnn9-cuda-13 | nvidia-cudnn
+Description: CUDA libraries for simply-cpp-onnxruntime's CUDA provider
+ Installs the CUDA 13 runtime, cuBLAS, cuRAND and cuDNN 9 as packages, so ONNX
+ Runtime's CUDA execution provider can run models on an NVIDIA GPU. Only for a
+ machine with one: without it, simply-cpp-onnxruntime runs models on the CPU.
+CONTROL
+copyright pkg-cuda "$cuda_package"
+dpkg-deb --build --root-owner-group pkg-cuda "$cuda_deb_file"
+
 pushd /var/www/build/repo >/dev/null
 export GNUPGHOME=/var/www/build/signing
 # jammy left the default distributions 2026-11-18 (Roelof); SC_DISTS="jammy" publishes there on demand.
 for dist in ${SC_DISTS:-noble resolute}; do
-    if reprepro list "$dist" | grep -q "$package .*$package_version"; then
-        echo "$dist: $package $package_version already published"
-    else
-        echo "$dist: publishing $package $package_version"
-        reprepro remove "$dist" "$package" || true
-        reprepro includedeb "$dist" "/var/www/build/sc-onnxruntime/$deb_file"
-    fi
+    for each in "$package:$deb_file" "$cuda_package:$cuda_deb_file"; do
+        name=${each%%:*} file=${each#*:}
+        if reprepro list "$dist" "$name" | grep -q ": $name $package_version\$"; then
+            echo "$dist: $name $package_version already published"
+        else
+            echo "$dist: publishing $name $package_version"
+            reprepro remove "$dist" "$name" || true
+            reprepro includedeb "$dist" "/var/www/build/sc-onnxruntime/$file"
+        fi
+    done
 done
 popd >/dev/null
 

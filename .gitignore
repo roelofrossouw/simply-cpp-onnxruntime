@@ -1,3 +1,4 @@
 /pkg/
 /work/
 *.deb
+/pkg-cuda/
