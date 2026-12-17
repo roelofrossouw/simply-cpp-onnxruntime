@@ -136,8 +136,7 @@ dpkg-deb --build --root-owner-group pkg-cuda "$cuda_deb_file"
 
 pushd /var/www/build/repo >/dev/null
 export GNUPGHOME=/var/www/build/signing
-# jammy left the default distributions 2026-11-18 (Roelof); SC_DISTS="jammy" publishes there on demand.
-# noble deprecated 2026-12-17 (Roelof): resolute only by default; SC_DISTS="noble resolute" publishes there on demand.
+# resolute only: noble was deprecated and its distribution removed from the repository (Roelof, 2026-12-17).
 for dist in ${SC_DISTS:-resolute}; do
     for each in "$package:$deb_file" "$cuda_package:$cuda_deb_file"; do
         name=${each%%:*} file=${each#*:}
